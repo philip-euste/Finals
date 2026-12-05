@@ -2,6 +2,7 @@
 #include <iostream>
 #include <fstream>
 
+
 int main() {
     std::ifstream fin("map.txt");
     if (!fin) {
@@ -14,7 +15,6 @@ int main() {
 
     const int rows = 10, cols = 10;
     int possible_moves[4][2] = {{-1, 0}, {0, 1}, {1, 0}, {0, -1}}; // up, right, down, left
-
     bool valid_map = true;
 
     // turn to function
@@ -51,6 +51,7 @@ int main() {
         // add bear, juan check
         if (!(bear_found) || !(juan_found)) {
             valid_map = false;
+            std::cout << "Invalid map";
             break;
         }
 
@@ -89,6 +90,7 @@ int main() {
             }
         }
 
+        
         if (path_found) std::cout << "PATH FOUND\n";
         else std::cout << "NO PATH\n";
     }
