@@ -33,7 +33,6 @@ int main() {
     return 0;
 }
 
-
 // Each position stores the column at index 0 and the row at index 1.
 bool read_map(ifstream& input, char map[rows][cols], int starting_cell[2], int ending_cell[2]) {
     for (int row = 0; row < rows; row++) {
