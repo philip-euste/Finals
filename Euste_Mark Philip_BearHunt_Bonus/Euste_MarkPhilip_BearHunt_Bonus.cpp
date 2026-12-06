@@ -1,3 +1,9 @@
+/*
+ * CSDC101 Final Project - Individual Bonus
+ * Option G: Draw the Rescue Route
+ * Student: Mark Philip N. Euste
+ * Section: 1-BS Computer Science ZC11
+ */
 #include <fstream>
 #include <iostream>
 
