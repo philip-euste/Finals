@@ -7,7 +7,7 @@ const int rows = 10;
 const int cols = 10;
 
 bool read_map(ifstream& input, char map[rows][cols], int& juan_row, int& juan_col, int& bear_row, int& bear_col);
-int find_steps_to_bear(const char map[rows][cols], int juan_row, int juan_col, int bear_row, int bear_col);
+int find_steps_to_bear(char map[rows][cols], int juan_row, int juan_col, int bear_row, int bear_col);
 
 int main() {
     ifstream input("map.txt");
@@ -29,7 +29,15 @@ int main() {
 
         int step_count = find_steps_to_bear(map, juan_row, juan_col, bear_row, bear_col);
 
-        if (step_count >= 0) cout << "PATH FOUND\n";
+        if (step_count >= 0) {
+            cout << "PATH FOUND | MOVES: " << step_count << "\n";
+            for (int row = 0; row < rows; row++) {
+                for (int col = 0; col < cols; col++) {
+                    cout << map[row][col];
+                }
+            cout << "\n";
+            }
+        }
         else cout << "NO PATH\n";
     }
 
