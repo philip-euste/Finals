@@ -1,11 +1,3 @@
-/*
- * CSDC101 - Bear Hunt: Juan's Forest Rescue
- * Group identifier: [Group identifier]
- * Member 1: [Full name] - [Course section]
- * Member 2: [Full name] - [Course section]
- * Member 3: [Full name] - [Course section]
- */
-
 #include <iostream>
 #include <fstream>
 
