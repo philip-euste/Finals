@@ -6,26 +6,26 @@ using namespace std;
 const int rows = 10;
 const int cols = 10;
 
-bool read_map(ifstream& input, char map[rows][cols], int& juan_row, int& juan_col, int& bear_row, int& bear_col);
+bool read_map(ifstream& fin, char map[rows][cols], int& juan_row, int& juan_col, int& bear_row, int& bear_col);
 int find_steps_to_bear(const char map[rows][cols], int juan_row, int juan_col, int bear_row, int bear_col);
 
 int main() {
-    ifstream input("map.txt");
+    ifstream fin("map.txt");
 
-    if (!input) {
+    if (!fin) {
         cout << "FILE ERROR\n";
         return 1;
     }
 
     int number_of_maps;
 
-    if (!(input >> number_of_maps) || number_of_maps < 1) return 1;
+    if (!(fin >> number_of_maps) || number_of_maps < 1) return 1;
 
     for (int map_number = 0; map_number < number_of_maps; map_number++) {
         char map[rows][cols];
         int juan_row = -1, juan_col = -1, bear_row = -1, bear_col = -1;
 
-        if (!read_map(input, map, juan_row, juan_col, bear_row, bear_col)) return 1;
+        if (!read_map(fin, map, juan_row, juan_col, bear_row, bear_col)) return 1;
 
         int step_count = find_steps_to_bear(map, juan_row, juan_col, bear_row, bear_col);
 
@@ -36,10 +36,10 @@ int main() {
     return 0;
 }
 
-bool read_map(ifstream& input, char map[rows][cols], int& juan_row, int& juan_col, int& bear_row, int& bear_col) {
+bool read_map(ifstream& fin, char map[rows][cols], int& juan_row, int& juan_col, int& bear_row, int& bear_col) {
     for (int row = 0; row < rows; row++) {
         for (int col = 0; col < cols; col++) {
-            if (!(input >> map[row][col])) return false;
+            if (!(fin >> map[row][col])) return false;
 
             if (map[row][col] == 'J') {
                 juan_row = row;
