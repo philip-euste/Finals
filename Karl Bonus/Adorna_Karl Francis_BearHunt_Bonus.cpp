@@ -1,117 +1,98 @@
-#include <iostream>
 #include <fstream>
+#include <iostream>
 
 using namespace std;
 
-const int SIZE = 10;
+const int rows = 10;
+const int cols = 10;
 
-// main calls this function to count the fewest moves from one start to B.
-int fewestMoves(char map[SIZE][SIZE], int startRow, int startCol, int bearRow, int bearCol) {
-    // A coordinate of -1 means the reader never found that symbol on the map.
-    if (startRow == -1 || startCol == -1 || bearRow == -1 || bearCol == -1) return -1;
-    
-    // Keep the trail symbols in map. Use a separate table to record move counts.
-    // Each search starts fresh: -1 means we have not reached that cell yet.
-    int distance[SIZE][SIZE];
-    for (int row = 0; row < SIZE; row++) {
-        for (int col = 0; col < SIZE; col++) {
-            distance[row][col] = -1;
-        }
-    }
-    // We are already standing on the starting cell, so it takes zero moves.
-    distance[startRow][startCol] = 0;
+bool read_map(ifstream& input, char map[rows][cols], int& juan_row, int& juan_col, int& bear_row, int& bear_col);
+int find_steps_to_bear(const char map[rows][cols], int juan_row, int juan_col, int bear_row, int bear_col);
 
-    // Read the two arrays together: up, down, left, right.
-    // For example, direction 0 adds -1 to the row and 0 to the column (up).
-    int rowChange[4] = {-1, 1, 0, 0};
-    int colChange[4] = {0, 0, -1, 1};
-    int step = 0;
-    // Start the first scan. After that, keep going only if a scan found a new cell.
-    bool addedCell = true;
-
-    while (distance[bearRow][bearCol] == -1 && addedCell) {
-        addedCell = false;
-        for (int row = 0; row < SIZE; row++) {
-            for (int col = 0; col < SIZE; col++) {
-                // On a trail J . B, scan 0 labels the dot 1. Scan 1 labels B 2.
-                // Checking == step makes each new label wait until the next scan.
-                if (distance[row][col] == step) {
-                    for (int direction = 0; direction < 4; direction++) {
-                        int nextRow = row + rowChange[direction];
-                        int nextCol = col + colChange[direction];
-                        // Check both coordinates before using them as array indexes.
-                        if (nextRow >= 0 && nextRow < SIZE &&
-                            nextCol >= 0 && nextCol < SIZE) {
-                            // Skip walls and previously reached cells.
-                            if (map[nextRow][nextCol] != '#' &&
-                                distance[nextRow][nextCol] == -1) {
-                                // One more move reaches this neighbor. Since we try
-                                // shorter routes first, this first count is its minimum.
-                                distance[nextRow][nextCol] = step + 1;
-                                addedCell = true;
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        step++;
-    }
-
-    // If a whole scan added nothing while B was still -1, no trail reaches B.
-    return distance[bearRow][bearCol];
-}
-
-// Execution starts here. Read one map, search it, and print its result.
 int main() {
-    // Look for map.txt in the folder where the program runs.
     ifstream input("map.txt");
+
     if (!input) {
         cout << "FILE ERROR\n";
         return 1;
     }
 
-    // The first number tells us how many 10-by-10 maps to read.
-    int mapCount;
-    if (!(input >> mapCount)) {
-        return 0;
+    int number_of_maps;
+
+    if (!(input >> number_of_maps) || number_of_maps < 1) return 1;
+
+    for (int map_number = 0; map_number < number_of_maps; map_number++) {
+        char map[rows][cols];
+        int juan_row = -1, juan_col = -1, bear_row = -1, bear_col = -1;
+
+        if (!read_map(input, map, juan_row, juan_col, bear_row, bear_col)) return 1;
+
+        int step_count = find_steps_to_bear(map, juan_row, juan_col, bear_row, bear_col);
+
+        if (step_count >= 0) cout << "PATH FOUND\n";
+        else cout << "NO PATH\n";
     }
 
-    for (int mapNumber = 0; mapNumber < mapCount; mapNumber++) {
-        // Save positions for this map as (row, column). Start each one at -1.
-        char map[SIZE][SIZE];
-        int juanRow = -1;
-        int juanCol = -1;
-        int bearRow = -1;
-        int bearCol = -1;
+    return 0;
+}
 
-        // Read across each row. >> skips spaces and line breaks between symbols.
-        for (int row = 0; row < SIZE; row++) {
-            for (int col = 0; col < SIZE; col++) {
-                if (!(input >> map[row][col])) {
-                    return 0;
-                }
-                // Remember where J and B appear so we can pass their positions to the search.
-                if (map[row][col] == 'J') {
-                    juanRow = row;
-                    juanCol = col;
-                } else if (map[row][col] == 'B') {
-                    bearRow = row;
-                    bearCol = col;
-                }
+bool read_map(ifstream& input, char map[rows][cols], int& juan_row, int& juan_col, int& bear_row, int& bear_col) {
+    for (int row = 0; row < rows; row++) {
+        for (int col = 0; col < cols; col++) {
+            if (!(input >> map[row][col])) return false;
+
+            if (map[row][col] == 'J') {
+                juan_row = row;
+                juan_col = col;
+            } else if (map[row][col] == 'B') {
+                bear_row = row;
+                bear_col = col;
             }
         }
+    }
 
-        // The core question is just whether a route exists. Any count of 0 or more
-        // means the search reached B. A result of -1 means it could not.
-        int moves = fewestMoves(map, juanRow, juanCol, bearRow, bearCol);
-        if (moves == -1) {
-            cout << "NO PATH\n";
-        } else {
-            cout << "PATH FOUND\n";
+    return juan_row >= 0 && bear_row >= 0;
+}
+
+int find_steps_to_bear(const char map[rows][cols], int juan_row, int juan_col, int bear_row, int bear_col) {
+    const int possible_moves[4][2] = {{-1, 0}, {0, 1}, {1, 0}, {0, -1}};
+    int steps_from_start[rows][cols];
+
+    for (int row = 0; row < rows; row++) {
+        for (int col = 0; col < cols; col++) {
+            steps_from_start[row][col] = -1;
         }
     }
 
-    input.close();
-    return 0;
+    int to_be_explored_cells[rows * cols][2];
+    int next_to_check = 0, last_added = 0;
+
+    to_be_explored_cells[last_added][0] = juan_row;
+    to_be_explored_cells[last_added][1] = juan_col;
+    steps_from_start[juan_row][juan_col] = 0;
+
+    while (next_to_check <= last_added) {
+        int current_row = to_be_explored_cells[next_to_check][0];
+        int current_col = to_be_explored_cells[next_to_check][1];
+        next_to_check++;
+
+        if (current_row == bear_row && current_col == bear_col) return steps_from_start[current_row][current_col];
+
+        for (int direction = 0; direction < 4; direction++) {
+            int next_row = current_row + possible_moves[direction][0];
+            int next_col = current_col + possible_moves[direction][1];
+
+            if (next_row < 0 || next_row >= rows) continue;
+            if (next_col < 0 || next_col >= cols) continue;
+            if (map[next_row][next_col] == '#') continue;
+            if (steps_from_start[next_row][next_col] != -1) continue;
+
+            steps_from_start[next_row][next_col] = steps_from_start[current_row][current_col] + 1;
+            last_added++;
+            to_be_explored_cells[last_added][0] = next_row;
+            to_be_explored_cells[last_added][1] = next_col;
+        }
+    }
+
+    return -1;
 }
