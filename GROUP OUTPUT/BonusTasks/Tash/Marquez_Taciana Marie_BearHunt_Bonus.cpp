@@ -1,128 +1,98 @@
-
-#include <iostream>
 #include <fstream>
+#include <iostream>
+
 using namespace std;
 
+const int rows = 10;
+const int cols = 10;
+
+bool read_map(ifstream& input, char map[rows][cols], int& juan_row, int& juan_col, int& bear_row, int& bear_col);
+int find_steps_to_bear(const char map[rows][cols], int juan_row, int juan_col, int bear_row, int bear_col);
+
 int main() {
-    ifstream fin("map.txt");
+    ifstream input("map.txt");
 
-    if (!fin) {
-        cout << "Cannot open File" << endl;
+    if (!input) {
+        cout << "FILE ERROR\n";
         return 1;
     }
 
-    //how many maps
-    int testMaps;
+    int number_of_maps;
 
-    if (!(fin >> testMaps) || testMaps <= 0) {
-        cout << "Invalid Map" << endl;
-        return 1;
+    if (!(input >> number_of_maps) || number_of_maps < 1) return 1;
+
+    for (int map_number = 0; map_number < number_of_maps; map_number++) {
+        char map[rows][cols];
+        int juan_row = -1, juan_col = -1, bear_row = -1, bear_col = -1;
+
+        if (!read_map(input, map, juan_row, juan_col, bear_row, bear_col)) return 1;
+
+        int step_count = find_steps_to_bear(map, juan_row, juan_col, bear_row, bear_col);
+
+        if (step_count >= 0) cout << "PATH FOUND\n";
+        else cout << "NO PATH\n";
     }
-
-    //test each map
-    for (int test = 0; test < testMaps; test++) {
-
-        //map and visited cells array declaration
-        char map[10][10];
-        bool visited[10][10] = {false};
-
-        int startRow, startCol; //where J is
-        int bearRow, bearCol; //where B is
-
-        int countJ = 0; //counts J and B
-        int countB = 0;
-
-        // Read the map
-        for (int i = 0; i < 10; i++) {
-            for (int j = 0; j < 10; j++) {
-
-                if (!(fin >> map[i][j])) {
-                    cout << "Invalid Map" << endl;
-                    return 1;
-                }
-
-                if (map[i][j] == 'J') {
-                    startRow = i;
-                    startCol = j;
-                    countJ++;
-                }
-
-                if (map[i][j] == 'B') {
-                    bearRow = i;
-                    bearCol = j;
-                    countB++;
-                }
-            }
-        }
-
-        //Validate J and B if only one
-        if (countJ != 1 || countB != 1) {
-            cout << "Invalid Map" << endl;
-            return 1;
-        }
-
-        // Possible movements: Up, Down, Left, Right
-        int moves[4][2] = {
-            {-1, 0}, //UP
-            {1, 0}, //DOWN
-            {0, -1}, //RIGHT
-            {0, 1} //LEFT
-        };
-
-        //Queue using arrays for visited cells
-        int queue[100][2];
-        int first = 0;
-        int next = 0;
-
-        // Add Start to queue
-        queue[next][0] = startRow;
-        queue[next][1] = startCol;
-        next++;
-
-        visited[startRow][startCol] = true;
-
-        bool found = false;
-
-        //BFS
-        while (first < next) {
-
-            int row = queue[first][0];
-            int col = queue[first][1];
-            first++;
-
-            // Check if Bear is found
-            if (row == bearRow && col == bearCol) {
-                found = true;
-                break;
-            }
-
-            // Explore four directions
-            for (int i = 0; i < 4; i++) {
-
-                int newRow = row + moves[i][0];
-                int newCol = col + moves[i][1];
-
-                // Check boundaries, obstacles, and visited positions
-                if (newRow >= 0 && newRow < 10 &&
-                    newCol >= 0 && newCol < 10 &&
-                    map[newRow][newCol] != '#' &&
-                    !visited[newRow][newCol]) {
-
-                    visited[newRow][newCol] = true;
-
-                    // Add to queue
-                    queue[next][0] = newRow;
-                    queue[next][1] = newCol;
-                    next++;
-                }
-            }
-        }
-
-        // Display result for current map
-        cout << (found ? "PATH FOUND" : "NO PATH") << endl;
-    }
-
-    fin.close();
 
     return 0;
+}
+
+bool read_map(ifstream& input, char map[rows][cols], int& juan_row, int& juan_col, int& bear_row, int& bear_col) {
+    for (int row = 0; row < rows; row++) {
+        for (int col = 0; col < cols; col++) {
+            if (!(input >> map[row][col])) return false;
+
+            if (map[row][col] == 'J') {
+                juan_row = row;
+                juan_col = col;
+            } else if (map[row][col] == 'B') {
+                bear_row = row;
+                bear_col = col;
+            }
+        }
+    }
+
+    return juan_row >= 0 && bear_row >= 0;
+}
+
+int find_steps_to_bear(const char map[rows][cols], int juan_row, int juan_col, int bear_row, int bear_col) {
+    const int possible_moves[4][2] = {{-1, 0}, {0, 1}, {1, 0}, {0, -1}};
+    int steps_from_start[rows][cols];
+
+    for (int row = 0; row < rows; row++) {
+        for (int col = 0; col < cols; col++) {
+            steps_from_start[row][col] = -1;
+        }
+    }
+
+    int to_be_explored_cells[rows * cols][2];
+    int next_to_check = 0, last_added = 0;
+
+    to_be_explored_cells[last_added][0] = juan_row;
+    to_be_explored_cells[last_added][1] = juan_col;
+    steps_from_start[juan_row][juan_col] = 0;
+
+    while (next_to_check <= last_added) {
+        int current_row = to_be_explored_cells[next_to_check][0];
+        int current_col = to_be_explored_cells[next_to_check][1];
+        next_to_check++;
+
+        if (current_row == bear_row && current_col == bear_col) return steps_from_start[current_row][current_col];
+
+        for (int direction = 0; direction < 4; direction++) {
+            int next_row = current_row + possible_moves[direction][0];
+            int next_col = current_col + possible_moves[direction][1];
+
+            if (next_row < 0 || next_row >= rows) continue;
+            if (next_col < 0 || next_col >= cols) continue;
+            if (map[next_row][next_col] == '#') continue;
+            if (steps_from_start[next_row][next_col] != -1) continue;
+
+            steps_from_start[next_row][next_col] = steps_from_start[current_row][current_col] + 1;
+            last_added++;
+            to_be_explored_cells[last_added][0] = next_row;
+            to_be_explored_cells[last_added][1] = next_col;
+        }
+    }
+
+    return -1;
 }
