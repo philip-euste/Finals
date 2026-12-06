@@ -1,3 +1,10 @@
+/*
+ * CSDC101 Final Project - Individual Bonus
+ * Option I: Alternate Starting Point
+ * Student: Karl Francis B. Adorna
+ * Section: 1-BS Computer Science ZC11
+ */
+// Both starts reuse the group's four-direction BFS search.
 #include <fstream>
 #include <iostream>
 
@@ -6,8 +13,8 @@ using namespace std;
 const int rows = 10;
 const int cols = 10;
 
-bool read_map(ifstream& fin, char map[rows][cols], int& juan_row, int& juan_col, int& bear_row, int& bear_col);
-int find_steps_to_bear(const char map[rows][cols], int juan_row, int juan_col, int bear_row, int bear_col);
+bool read_map(ifstream& fin, char map[rows][cols], int& juan_row, int& juan_col, int& alternate_row, int& alternate_col, int& bear_row, int& bear_col);
+int find_steps_to_bear(const char map[rows][cols], int start_row, int start_col, int bear_row, int bear_col);
 
 int main() {
     ifstream fin("map.txt");
@@ -24,20 +31,28 @@ int main() {
     for (int map_number = 0; map_number < number_of_maps; map_number++) {
         char map[rows][cols];
         int juan_row = -1, juan_col = -1, bear_row = -1, bear_col = -1;
+        int alternate_row = -1, alternate_col = -1;
 
-        if (!read_map(fin, map, juan_row, juan_col, bear_row, bear_col)) return 1;
+        if (!read_map(fin, map, juan_row, juan_col, alternate_row, alternate_col, bear_row, bear_col)) return 1;
 
-        int step_count = find_steps_to_bear(map, juan_row, juan_col, bear_row, bear_col);
+        // Run independent BFS searches from J and from S (both start cells are passable).
+        int juan_steps = find_steps_to_bear(map, juan_row, juan_col, bear_row, bear_col);
+        int alternate_steps = find_steps_to_bear(map, alternate_row, alternate_col, bear_row, bear_col);
 
-        if (step_count >= 0) cout << "PATH FOUND\n";
-        else cout << "NO PATH\n";
+        if (juan_steps == -1 && alternate_steps == -1) {
+            cout << "NO PATH | J -1 | S -1\n";
+        } else {
+            // Keep J on a tie. Choose S if only S can reach the bear or its route is shorter.
+            char best_start = 'J';
+            if (juan_steps == -1 || (alternate_steps >= 0 && alternate_steps < juan_steps)) best_start = 'S';
+            cout << "PATH FOUND | J " << juan_steps << " | S " << alternate_steps << " | START " << best_start << '\n';
+        }
     }
     fin.close();
-
     return 0;
 }
 
-bool read_map(ifstream& fin, char map[rows][cols], int& juan_row, int& juan_col, int& bear_row, int& bear_col) {
+bool read_map(ifstream& fin, char map[rows][cols], int& juan_row, int& juan_col, int& alternate_row, int& alternate_col, int& bear_row, int& bear_col) {
     for (int row = 0; row < rows; row++) {
         for (int col = 0; col < cols; col++) {
             if (!(fin >> map[row][col])) return false;
@@ -45,6 +60,9 @@ bool read_map(ifstream& fin, char map[rows][cols], int& juan_row, int& juan_col,
             if (map[row][col] == 'J') {
                 juan_row = row;
                 juan_col = col;
+            } else if (map[row][col] == 'S') {
+                alternate_row = row;
+                alternate_col = col;
             } else if (map[row][col] == 'B') {
                 bear_row = row;
                 bear_col = col;
@@ -52,10 +70,10 @@ bool read_map(ifstream& fin, char map[rows][cols], int& juan_row, int& juan_col,
         }
     }
 
-    return juan_row >= 0 && bear_row >= 0;
+    return juan_row >= 0 && alternate_row >= 0 && bear_row >= 0;
 }
 
-int find_steps_to_bear(const char map[rows][cols], int juan_row, int juan_col, int bear_row, int bear_col) {
+int find_steps_to_bear(const char map[rows][cols], int start_row, int start_col, int bear_row, int bear_col) {
     const int possible_moves[4][2] = {{-1, 0}, {0, 1}, {1, 0}, {0, -1}};
     int steps_from_start[rows][cols];
 
@@ -68,9 +86,9 @@ int find_steps_to_bear(const char map[rows][cols], int juan_row, int juan_col, i
     int to_be_explored_cells[rows * cols][2];
     int next_to_check = 0, last_added = 0;
 
-    to_be_explored_cells[last_added][0] = juan_row;
-    to_be_explored_cells[last_added][1] = juan_col;
-    steps_from_start[juan_row][juan_col] = 0;
+    to_be_explored_cells[last_added][0] = start_row;
+    to_be_explored_cells[last_added][1] = start_col;
+    steps_from_start[start_row][start_col] = 0;
 
     while (next_to_check <= last_added) {
         int current_row = to_be_explored_cells[next_to_check][0];

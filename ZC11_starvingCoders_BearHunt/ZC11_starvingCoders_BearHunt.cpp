@@ -1,3 +1,9 @@
+/*
+ * CSDC101 Final Project - Bear Hunt: Juan's Forest Rescue
+ * Group: ZC11_starvingCoders
+ * Section: 1-BS Computer Science ZC11
+ * Members: Karl Francis B. Adorna, Mark Philip N. Euste, Taciana Marie B. Marquez
+ */
 #include <fstream>
 #include <iostream>
 
@@ -22,6 +28,7 @@ int main() {
     if (!(fin >> number_of_maps) || number_of_maps < 1) return 1;
 
     for (int map_number = 0; map_number < number_of_maps; map_number++) {
+        // Fresh map and coordinates for each test case so searches stay independent.
         char map[rows][cols];
         int juan_row = -1, juan_col = -1, bear_row = -1, bear_col = -1;
 
@@ -55,7 +62,9 @@ bool read_map(ifstream& fin, char map[rows][cols], int& juan_row, int& juan_col,
 }
 
 int find_steps_to_bear(const char map[rows][cols], int juan_row, int juan_col, int bear_row, int bear_col) {
+    // Four legal movement directions: Up, Right, Down, Left.
     const int possible_moves[4][2] = {{-1, 0}, {0, 1}, {1, 0}, {0, -1}};
+    // -1 marks unvisited cells; >= 0 stores shortest step count from Juan.
     int steps_from_start[rows][cols];
 
     for (int row = 0; row < rows; row++) {
@@ -64,6 +73,7 @@ int find_steps_to_bear(const char map[rows][cols], int juan_row, int juan_col, i
         }
     }
 
+    // Array-based FIFO queue for breadth-first search (max 100 cells).
     int to_be_explored_cells[rows * cols][2];
     int next_to_check = 0, last_added = 0;
 
@@ -82,6 +92,7 @@ int find_steps_to_bear(const char map[rows][cols], int juan_row, int juan_col, i
             int next_row = current_row + possible_moves[direction][0];
             int next_col = current_col + possible_moves[direction][1];
 
+            // Skip out-of-bounds cells, roadblocks, and already-visited cells.
             if (next_row < 0 || next_row >= rows) continue;
             if (next_col < 0 || next_col >= cols) continue;
             if (map[next_row][next_col] == '#') continue;
