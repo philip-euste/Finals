@@ -1,6 +1,0 @@
-Test Cases:
-1. No Juan
-2. No Bear
-3. Less than or equal 
-4. More than 1 Bear
-5. More than 1 Juan
