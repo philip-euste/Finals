@@ -42,6 +42,7 @@ int main() {
         else cout << "NO PATH\n\n";
     }
 
+    fin.close();
     return 0;
 }
 

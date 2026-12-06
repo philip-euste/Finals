@@ -32,6 +32,7 @@ int main() {
         if (step_count >= 0) cout << "PATH FOUND\n";
         else cout << "NO PATH\n";
     }
+    fin.close();
 
     return 0;
 }
